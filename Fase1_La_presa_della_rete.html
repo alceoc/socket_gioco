@@ -1,0 +1,617 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La presa della rete</title>
+<meta name="claude:search" content="Strumento da proiettare per una lezione dialogata sui socket, TCP e UDP. Il docente mostra domande stimolo su cui la classe si confronta, sceglie un servizio per vedere le due prese collegate con indirizzo IP e porta, avvia un'animazione che confronta la telefonata TCP con la diretta UDP e chiude con una riflessione finale in cui lo studente scrive le proprie risposte e le confronta con quelle proposte. Testo grande e ingrandibile, schede a pagine.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Lexend:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: strumento da proiettare – barra con schede in alto, una sezione per volta, testi grandi e brevi */
+:root{
+  --bg:#F2F5F7; --surface:#FFFFFF; --sunk:#E7EDF1; --fg:#14212B; --muted:#55687A; --line:#D2DCE3;
+  --tcp:#1D5DA6; --tcp-soft:#DCE8F6; --udp:#B8430E; --udp-soft:#F8E3D6;
+  --ok:#2C7A4B; --ok-soft:#DDF0E4; --bad:#B42318; --bad-soft:#F8DEDB;
+  --f-display:"Bricolage Grotesque","Lexend",system-ui,sans-serif;
+  --f-body:"Lexend",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --scale:1;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D151C; --surface:#15202A; --sunk:#1B2834; --fg:#E5EDF2; --muted:#93A5B3; --line:#283846;
+  --tcp:#6CA8EE; --tcp-soft:#1A2E45; --udp:#F08C4E; --udp-soft:#3A2418;
+  --ok:#5DC28B; --ok-soft:#173326; --bad:#F27B6E; --bad-soft:#3B1D1A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D151C; --surface:#15202A; --sunk:#1B2834; --fg:#E5EDF2; --muted:#93A5B3; --line:#283846;
+  --tcp:#6CA8EE; --tcp-soft:#1A2E45; --udp:#F08C4E; --udp-soft:#3A2418;
+  --ok:#5DC28B; --ok-soft:#173326; --bad:#F27B6E; --bad-soft:#3B1D1A; color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+*{box-sizing:border-box}
+html{font-size:calc(17px * var(--scale))}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:1rem;line-height:1.6;margin:0;overflow-x:clip;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:14px 10px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.brand h1{font-family:var(--f-display);font-weight:800;font-size:1.55rem;line-height:1.1;margin:0;text-wrap:balance}
+.brand small{display:block;color:var(--muted);font-size:.82rem;font-weight:500}
+.plug{width:38px;height:38px;flex:none}
+.tools{display:flex;gap:8px}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
+nav a{flex:none;text-decoration:none;color:var(--muted);font-weight:600;font-size:.95rem;padding:10px 14px;border-bottom:3px solid transparent;border-radius:6px 6px 0 0}
+nav a:hover{color:var(--fg);background:var(--sunk)}
+nav a[aria-current="page"]{color:var(--fg);border-bottom-color:var(--fg)}
+nav a span{font-family:var(--f-mono);font-size:.75rem;color:var(--muted);margin-right:6px}
+main{padding-block:28px 60px}
+section[data-view]{display:grid;gap:22px}
+section[data-view][hidden]{display:none}
+h2{font-family:var(--f-display);font-weight:800;font-size:2rem;line-height:1.15;margin:0;text-wrap:balance}
+.lead{color:var(--muted);max-width:62ch;margin:0;font-size:1.05rem}
+p{margin:0}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:10px 16px;border-radius:10px;font-weight:600;font-size:.95rem;min-height:44px}
+.btn:hover{background:var(--sunk)}
+.btn.primary{background:var(--fg);color:var(--surface);border-color:var(--fg)}
+.btn.primary:hover{opacity:.9}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:18px;height:18px}
+.icon-btn{padding:9px 11px}
+:focus-visible{outline:3px solid var(--tcp);outline-offset:2px}
+.timer{font-family:var(--f-mono);font-weight:700;font-size:1.1rem;min-width:4ch;font-variant-numeric:tabular-nums}
+@media (max-width:820px){.stage{grid-template-columns:1fr}.lane{min-height:210px}.pair{grid-template-columns:1fr}.wire svg{transform:rotate(90deg)}.explain{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.disc{grid-template-columns:1fr}}
+@media (max-width:520px){.brand small{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <svg class="plug" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="9" fill="none" stroke="currentColor" stroke-width="3"/><rect x="13" y="12" width="4" height="9" rx="1.5" fill="currentColor"/><rect x="23" y="12" width="4" height="9" rx="1.5" fill="currentColor"/><path d="M14 27h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        <div><h1>La presa della rete</h1><small>Fase 1 · Il concetto di socket e il ripasso di TCP e UDP · TPSIT 4INB · 1 ora</small></div>
+      </div>
+      <div class="tools">
+        <button class="btn icon-btn" id="btnSmaller" aria-label="Testo più piccolo" title="Testo più piccolo">A−</button>
+        <button class="btn icon-btn" id="btnBigger" aria-label="Testo più grande" title="Testo più grande">A+</button>
+      </div>
+    </div>
+    <nav aria-label="Momenti della lezione">
+      <a href="#domande"><span>1</span>Domande stimolo</a>
+      <a href="#presa"><span>2</span>Il socket: IP e porta</a>
+      <a href="#simulatore"><span>3</span>Animazione TCP / UDP</a>
+      <a href="#discussione"><span>4</span>Riflessione finale</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 1. DOMANDE STIMOLO -->
+<style>
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,4vw,40px);display:grid;gap:22px}
+.qmeta{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.qcount{font-family:var(--f-mono);font-weight:700;color:var(--muted);letter-spacing:.06em;font-size:.85rem}
+.qtag{font-size:.8rem;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--sunk);color:var(--muted)}
+.qtext{font-family:var(--f-display);font-weight:700;font-size:clamp(1.5rem,3.4vw,2.3rem);line-height:1.25;text-wrap:balance;max-width:30ch}
+.qactions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.reveal{border-top:2px dashed var(--line);padding-top:20px;display:grid;gap:12px}
+.reveal h3{margin:0;font-size:.9rem;color:var(--muted)}
+.reveal .key{font-size:1.2rem;font-weight:600;max-width:60ch}
+.reveal .key b{color:var(--tcp)}
+.reveal ul{margin:0;padding-left:1.2em;color:var(--muted);max-width:62ch}
+.qnav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dots{display:flex;gap:6px;align-items:center}
+.dots button{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted);background:transparent;padding:0}
+.dots button[aria-current="true"]{background:var(--fg);border-color:var(--fg)}
+</style>
+<section data-view="domande">
+  <h2>Domande stimolo</h2>
+  <p class="lead">Una domanda alla volta. Ognuno ha un minuto per pensare; poi la classe confronta le idee e solo dopo il docente mostra lo spunto.</p>
+  <article class="qcard" aria-live="polite">
+    <div class="qmeta"><span class="qcount" id="qCount">Domanda 1 di 6</span><span class="qtag" id="qTag">Indirizzo</span></div>
+    <p class="qtext" id="qText"></p>
+    <div class="qactions">
+      <button class="btn" id="btnTimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Tempo per pensare: 1 minuto</button>
+      <span class="timer" id="timer" aria-live="off"></span>
+      <button class="btn primary" id="btnReveal">Mostra lo spunto</button>
+    </div>
+    <div class="reveal" id="reveal" hidden>
+      <h3>Concetto chiave</h3>
+      <p class="key" id="qKey"></p>
+      <ul id="qHints"></ul>
+    </div>
+  </article>
+  <div class="qnav">
+    <button class="btn" id="qPrev">← Precedente</button>
+    <div class="dots" id="qDots" aria-label="Vai alla domanda"></div>
+    <button class="btn" id="qNext">Successiva →</button>
+  </div>
+</section>
+
+<!-- 2. LA PRESA -->
+<style>
+.services{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:9px 14px;border-radius:99px;font-weight:600;font-size:.92rem;min-height:44px}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--surface);border-color:var(--fg)}
+.pair{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px;align-items:center}
+.end{display:grid;gap:6px;min-width:0}
+.end .who{font-size:.85rem;color:var(--muted);font-weight:600}
+.end .name{font-weight:700;font-size:1.1rem}
+.addr{font-family:var(--f-mono);font-weight:700;font-size:clamp(1rem,2.4vw,1.5rem);background:var(--sunk);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}
+.addr .sep{color:var(--muted)} .addr .port{color:var(--tcp)}
+.pair.udp .addr .port{color:var(--udp)}
+.end .note{font-size:.85rem;color:var(--muted)}
+.wire{display:grid;justify-items:center;gap:8px}
+.proto{font-family:var(--f-mono);font-weight:700;font-size:1.1rem;padding:6px 14px;border-radius:99px;background:var(--tcp-soft);color:var(--tcp)}
+.pair.udp .proto{background:var(--udp-soft);color:var(--udp)}
+.wire svg{width:110px;height:24px}
+.explain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:6px;align-content:start}
+.ex .t{font-weight:700}
+.ex .d{color:var(--muted);font-size:.95rem}
+.formula{font-family:var(--f-mono);font-weight:700;font-size:clamp(1rem,2.6vw,1.35rem);text-align:center;padding:14px;border-radius:12px;border:2px solid var(--fg);background:var(--surface);overflow-wrap:anywhere}
+.why{color:var(--muted);max-width:70ch}
+</style>
+<section data-view="presa" hidden>
+  <h2>Il socket è una presa</h2>
+  <p class="lead">Ogni programma che comunica in rete apre una “presa” identificata da un indirizzo IP e da una porta. Scegli un servizio che usi ogni giorno e guarda le due prese che si collegano.</p>
+  <div class="services" id="services" role="group" aria-label="Scegli un servizio"></div>
+  <div class="pair" id="pair">
+    <div class="end">
+      <span class="who">Client · il tuo dispositivo</span>
+      <span class="name" id="cName">Browser</span>
+      <span class="addr"><span>192.168.1.23</span><span class="sep">:</span><span class="port" id="cPort">52814</span></span>
+      <span class="note">Porta scelta a caso dal sistema operativo</span>
+    </div>
+    <div class="wire">
+      <span class="proto" id="proto">TCP</span>
+      <svg viewBox="0 0 110 24" aria-hidden="true"><path d="M4 12h102" stroke="currentColor" stroke-width="3" stroke-dasharray="7 6"/><path d="M96 5l10 7-10 7M14 5L4 12l10 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+      <button class="btn" id="btnNewPort" style="font-size:.85rem">Nuova connessione</button>
+    </div>
+    <div class="end">
+      <span class="who">Server</span>
+      <span class="name" id="sName">Sito web</span>
+      <span class="addr"><span id="sIp">203.0.113.10</span><span class="sep">:</span><span class="port" id="sPort">443</span></span>
+      <span class="note" id="sNote">Porta “ben nota”, sempre la stessa</span>
+    </div>
+  </div>
+  <p class="why" id="why"></p>
+  <div class="formula">socket = indirizzo IP + porta</div>
+  <div class="explain">
+    <div class="ex"><span class="t">Indirizzo IP = il palazzo</span><span class="d">Identifica il computer nella rete, come l'indirizzo di un condominio.</span></div>
+    <div class="ex"><span class="t">Porta = l'interno</span><span class="d">Identifica il programma dentro il computer, come il numero dell'appartamento. Le porte vanno da 0 a 65535.</span></div>
+    <div class="ex"><span class="t">Protocollo = il modo di parlare</span><span class="d">TCP come una telefonata, UDP come una diretta: due regole diverse per consegnare i dati.</span></div>
+  </div>
+</section>
+
+<!-- 3. ANIMAZIONE -->
+<style>
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--fg);padding:10px 16px;font-weight:700;display:grid;line-height:1.2;text-align:left;min-height:44px}
+.seg button small{font-weight:500;color:var(--muted);font-size:.8rem}
+.seg button[aria-pressed="true"].t{background:var(--tcp);color:#fff}
+.seg button[aria-pressed="true"].u{background:var(--udp);color:#fff}
+.seg button[aria-pressed="true"] small{color:inherit;opacity:.85}
+.ctl{display:flex;align-items:center;gap:10px;font-weight:600;font-size:.92rem}
+.ctl input[type=range]{width:140px;accent-color:var(--fg)}
+.ctl output{font-family:var(--f-mono);min-width:4ch;font-variant-numeric:tabular-nums}
+.stage{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) minmax(0,190px);gap:12px;align-items:stretch}
+.host{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start;min-width:0}
+.host .role{font-size:.85rem;color:var(--muted);font-weight:700}
+.host .hn{font-weight:700;font-size:1.05rem}
+.host .sock{font-family:var(--f-mono);font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+.chunks{display:flex;flex-wrap:wrap;gap:4px}
+.chunk{font-family:var(--f-mono);font-weight:700;font-size:.95rem;min-width:2.6em;text-align:center;padding:4px;border-radius:6px;background:var(--sunk);white-space:pre}
+.chunk.sent{outline:2px solid var(--muted)}
+.chunk.got{background:var(--ok-soft);color:var(--ok)}
+.recv-label{font-size:.85rem;color:var(--muted)}
+.lane{position:relative;min-height:230px;border-radius:14px;background:var(--sunk);overflow:hidden;border:1px solid var(--line)}
+.lane .line{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:repeating-linear-gradient(90deg,var(--line) 0 10px,transparent 10px 18px)}
+.lane.open .line{background:var(--tcp);opacity:.55}
+.lane .tag{position:absolute;left:10px;bottom:8px;font-size:.8rem;font-weight:700;color:var(--muted)}
+.pkt{position:absolute;left:0;font-family:var(--f-mono);font-weight:700;font-size:.85rem;padding:6px 9px;border-radius:8px;white-space:pre;will-change:transform}
+.pkt.data.tcp{background:var(--tcp);color:#fff}
+.pkt.data.udp{background:var(--udp);color:#fff}
+.pkt.ctl{background:var(--fg);color:var(--surface)}
+.pkt.ack{background:var(--ok);color:#fff}
+.pkt.lost{background:var(--bad);color:#fff}
+.caption{font-size:1.15rem;font-weight:600;min-height:1.8em;text-align:center}
+.timeout{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.timeout i{display:block;height:100%;width:0;background:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-family:var(--f-mono);font-size:1.6rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{font-size:.85rem;color:var(--muted);font-weight:600}
+.stat.bad b{color:var(--bad)} .stat.warn b{color:var(--udp)}
+.log{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;max-height:200px;overflow:auto;font-size:.9rem;display:grid;gap:4px}
+.log div{display:flex;gap:10px}
+.log time{font-family:var(--f-mono);color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
+.log .b{color:var(--bad);font-weight:600} .log .g{color:var(--ok);font-weight:600}
+.hs{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+.hs h3{margin:0;font-size:1.05rem;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.hs h3 small{font-weight:500;color:var(--muted);font-size:.9rem}
+.hs ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hs li{border:2px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:2px;transition:border-color .3s,background .3s,opacity .3s;opacity:.55}
+.hs li b{font-family:var(--f-mono);font-size:1.05rem}
+.hs li span{font-size:.92rem;color:var(--muted)}
+.hs li i{font-style:normal;font-size:.8rem;font-weight:700;color:var(--muted)}
+.hs li.now{opacity:1;border-color:var(--tcp);background:var(--tcp-soft)}
+.hs li.done{opacity:1;border-color:var(--ok)}
+.hs li.done i::after{content:" ✓";color:var(--ok)}
+.hs.off ol{display:none}
+.hs .none{display:none;font-weight:600;color:var(--udp)}
+.hs.off .none{display:block}
+@media (max-width:620px){.hs ol{grid-template-columns:1fr}}
+.ask{border-left:4px solid var(--fg);padding:10px 16px;background:var(--surface);border-radius:0 12px 12px 0}
+.ask b{display:block;font-size:.9rem;color:var(--muted)}
+</style>
+<section data-view="simulatore" hidden>
+  <h2>Animazione: la telefonata e la diretta</h2>
+  <p class="lead">Il client invia la frase “CIAO A TUTTI” divisa in 6 pacchetti. Prima di premere Invia, chiedete alla classe: che cosa arriverà al server se la rete perde qualche pacchetto?</p>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Protocollo">
+      <button class="t" id="pTCP" aria-pressed="true">TCP<small>la telefonata</small></button>
+      <button class="u" id="pUDP" aria-pressed="false">UDP<small>la diretta live</small></button>
+    </div>
+    <label class="ctl" for="loss">Rete disturbata <input type="range" id="loss" min="0" max="50" step="5" value="25"><output id="lossOut">25%</output></label>
+    <label class="ctl" for="slow"><input type="checkbox" id="slow"> Al rallentatore</label>
+    <span style="flex:1"></span>
+    <button class="btn" id="btnReset">Ricomincia</button>
+    <button class="btn primary" id="btnSend">Invia il messaggio</button>
+  </div>
+  <div class="hs" id="hs">
+    <h3>Three-way handshake <small>la stretta di mano in tre passi con cui TCP apre la connessione, come il «Pronto?» di una telefonata</small></h3>
+    <ol>
+      <li id="hs1"><i>Passo 1 · client → server</i><b>SYN</b><span>«Pronto, mi senti?» Il client chiede di aprire la connessione.</span></li>
+      <li id="hs2"><i>Passo 2 · server → client</i><b>SYN-ACK</b><span>«Sì, ti sento. E tu mi senti?» Il server accetta e risponde.</span></li>
+      <li id="hs3"><i>Passo 3 · client → server</i><b>ACK</b><span>«Ti sento, possiamo parlare.» La connessione è aperta.</span></li>
+    </ol>
+    <p class="none">UDP non fa nessun handshake: come in una diretta, i pacchetti partono subito, senza chiedere se dall'altra parte c'è qualcuno.</p>
+  </div>
+  <div class="stage">
+    <div class="host">
+      <span class="role">Client</span><span class="hn">PC dello studente</span>
+      <span class="sock">socket 192.168.1.23 : 52814</span>
+      <span class="recv-label">Da inviare</span>
+      <div class="chunks" id="outChunks"></div>
+      <div class="timeout" id="tmo" hidden><i></i></div>
+    </div>
+    <div class="lane" id="lane"><div class="line"></div><span class="tag" id="laneTag">nessuna connessione</span></div>
+    <div class="host">
+      <span class="role">Server</span><span class="hn">Server di laboratorio</span>
+      <span class="sock">socket 192.168.1.100 : 5000</span>
+      <span class="recv-label" id="recvLabel">Ricevuto</span>
+      <div class="chunks" id="inChunks"></div>
+    </div>
+  </div>
+  <p class="caption" id="caption" aria-live="polite">Scegli il protocollo e premi “Invia il messaggio”.</p>
+  <div class="stats">
+    <div class="stat"><b id="stSent">0</b><span>pacchetti inviati</span></div>
+    <div class="stat bad"><b id="stLost">0</b><span>pacchetti persi</span></div>
+    <div class="stat warn"><b id="stRetx">0</b><span>pacchetti rispediti</span></div>
+    <div class="stat"><b id="stTime">0,0 s</b><span>tempo totale</span></div>
+  </div>
+  <div class="log" id="log" aria-label="Diario della comunicazione"><div><time>—</time><span>Qui compare il diario di ciò che succede.</span></div></div>
+  <div class="ask"><b>Dopo l'animazione</b>Quale protocollo ha impiegato più tempo, e perché? In quale dei due il messaggio è arrivato completo e in ordine? Per un videogioco online sceglieresti la telefonata o la diretta?</div>
+</section>
+
+<!-- 4. DISCUSSIONE FINALE -->
+<style>
+.disc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dq{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:8px;align-content:start}
+.dq .g{font-size:.85rem;font-weight:700;color:var(--muted)}
+.dq p{font-size:1.15rem;font-weight:600;line-height:1.4}
+.dq .lab{font-size:.9rem;font-weight:600;color:var(--muted)}
+.dq textarea{width:100%;font:inherit;font-size:1rem;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);resize:vertical}
+.btn.small{justify-self:start;font-size:.9rem}
+.sol{background:var(--ok-soft);border-radius:10px;padding:12px 14px;font-size:1rem}
+.closing{background:var(--fg);color:var(--surface);border-radius:16px;padding:clamp(20px,4vw,36px);display:grid;gap:16px}
+.closing h3{margin:0;font-family:var(--f-display);font-size:1.5rem}
+.closing ol{margin:0;padding-left:1.3em;display:grid;gap:12px;font-size:1.15rem;max-width:66ch}
+.closing b.t{color:var(--tcp-soft)} .closing b.u{color:var(--udp-soft)}
+.check{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.check label{display:flex;gap:12px;align-items:flex-start;font-size:1.05rem;font-weight:600;cursor:pointer}
+.check input{width:22px;height:22px;margin-top:3px;accent-color:var(--ok);flex:none}
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td,tr:last-child th{border-bottom:0}
+thead th{font-size:.9rem;color:var(--muted)}
+thead th.t{color:var(--tcp)} thead th.u{color:var(--udp)}
+tbody th{font-weight:600;color:var(--muted);width:24%}
+.big td{font-weight:700;font-size:1.1rem}
+h3.sub{margin:0;font-family:var(--f-display);font-size:1.4rem}
+</style>
+<section data-view="discussione" hidden>
+  <h2>Riflessione finale</h2>
+  <p class="lead">Rispondi da solo alle quattro domande: prenditi un momento per pensare, scrivi la tua risposta e poi confrontala con quella proposta. Alla fine leggi il riepilogo.</p>
+  <div class="qactions">
+    <button class="btn" id="btnTimer2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Prenditi 2 minuti per pensare</button>
+    <span class="timer" id="timer2" aria-live="off"></span>
+  </div>
+  <div class="disc">
+    <div class="dq"><span class="g">Domanda 1</span><p>Con parole tue: che cos'è un socket? Quali due informazioni servono per identificarlo?</p>
+      <label class="lab" for="ans1">La tua risposta</label>
+      <textarea id="ans1" rows="3" placeholder="Scrivi qui con parole tue…"></textarea>
+      <button class="btn small" data-show="sol1">Confronta con la risposta</button>
+      <div class="sol" id="sol1" hidden><b>Una possibile risposta:</b> Un socket è la “presa” con cui un programma comunica in rete. Per identificarlo servono l'<b>indirizzo IP</b>, che trova il computer, e la <b>porta</b>, che trova il programma dentro il computer.</div>
+    </div>
+    <div class="dq"><span class="g">Domanda 2</span><p>Perché TCP assomiglia a una telefonata? Che cosa succede prima di cominciare a “parlare”?</p>
+      <label class="lab" for="ans2">La tua risposta</label>
+      <textarea id="ans2" rows="3" placeholder="Scrivi qui con parole tue…"></textarea>
+      <button class="btn small" data-show="sol2">Confronta con la risposta</button>
+      <div class="sol" id="sol2" hidden><b>Una possibile risposta:</b> Come in una telefonata, prima ci si collega e poi si parla. TCP apre la connessione con il <b>three-way handshake</b> (SYN, SYN-ACK, ACK); poi ogni dato riceve una conferma e quelli persi vengono rispediti.</div>
+    </div>
+    <div class="dq"><span class="g">Domanda 3</span><p>Perché UDP assomiglia a una diretta live? Che cosa succede a un pacchetto che si perde?</p>
+      <label class="lab" for="ans3">La tua risposta</label>
+      <textarea id="ans3" rows="3" placeholder="Scrivi qui con parole tue…"></textarea>
+      <button class="btn small" data-show="sol3">Confronta con la risposta</button>
+      <div class="sol" id="sol3" hidden><b>Una possibile risposta:</b> Come in una diretta, si trasmette subito senza chiedere se dall'altra parte c'è qualcuno e senza conferme (“fire and forget”). Un pacchetto perso <b>non viene rispedito</b>: la trasmissione va avanti.</div>
+    </div>
+    <div class="dq"><span class="g">Domanda 4</span><p>Trova un'app che useresti con TCP e una con UDP, e spiega perché.</p>
+      <label class="lab" for="ans4">La tua risposta</label>
+      <textarea id="ans4" rows="3" placeholder="Scrivi qui con parole tue…"></textarea>
+      <button class="btn small" data-show="sol4">Confronta con la risposta</button>
+      <div class="sol" id="sol4" hidden><b>Una possibile risposta:</b> Per esempio: <b>TCP</b> per scaricare un file o inviare un'e-mail, perché tutto deve arrivare completo e in ordine; <b>UDP</b> per una videochiamata o un gioco online, perché conta arrivare subito e un istante perso si può saltare.</div>
+    </div>
+  </div>
+  <div><button class="btn primary" id="btnClosing">Mostra il riepilogo</button></div>
+  <div class="closing" id="closing" hidden>
+    <h3>Che cosa porto a casa</h3>
+    <ol>
+      <li>Un <b>socket</b> è la “presa” con cui un programma comunica in rete. Lo identificano <b>l'indirizzo IP</b>, che trova il computer, e <b>la porta</b>, che trova il programma.</li>
+      <li><b class="t">TCP è la telefonata:</b> prima si apre la connessione con il three-way handshake, ogni dato riceve una conferma e quelli persi vengono rispediti. È affidabile, ma più lento.</li>
+      <li><b class="u">UDP è la diretta:</b> si trasmette subito, senza conferme (“fire and forget”, spara e dimentica). È veloce, ma ciò che si perde non torna.</li>
+      <li>La scelta dipende da che cosa conta di più: che <b>arrivi tutto</b> (TCP) o che <b>arrivi subito</b> (UDP).</li>
+    </ol>
+  </div>
+  <h3 class="sub">TCP e UDP a confronto</h3>
+  <div class="tbl">
+    <table>
+      <thead><tr><th></th><th class="t">TCP</th><th class="u">UDP</th></tr></thead>
+      <tbody>
+        <tr class="big"><th>Metafora</th><td>La telefonata</td><td>La diretta live</td></tr>
+        <tr><th>Prima di parlare</th><td>Si apre la connessione: SYN, SYN-ACK, ACK</td><td>Nessuna connessione: si invia subito</td></tr>
+        <tr><th>Conferma di ricezione</th><td>Sì, ogni dato riceve un ACK</td><td>No</td></tr>
+        <tr><th>Pacchetti persi</th><td>Vengono rispediti</td><td>Restano persi</td></tr>
+        <tr><th>Ordine di arrivo</th><td>Garantito</td><td>Non garantito</td></tr>
+        <tr><th>Velocità</th><td>Più lento, ma affidabile</td><td>Più veloce, ma senza garanzie</td></tr>
+        <tr><th>Unità di dati</th><td>Flusso continuo di byte (stream)</td><td>Messaggi separati (datagram)</td></tr>
+        <tr><th>Esempi d'uso</th><td>Pagine web, e-mail, download, chat, home banking</td><td>Videochiamate, giochi online, DNS</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 class="sub">Prima di uscire, verifica che cosa hai imparato</h3>
+  <div class="check">
+    <label for="c1"><input type="checkbox" id="c1"> So spiegare che un socket è identificato da indirizzo IP e porta.</label>
+    <label for="c2"><input type="checkbox" id="c2"> So distinguere TCP e UDP con un esempio della vita quotidiana.</label>
+  </div>
+</section>
+
+</main>
+
+<script>
+{
+"use strict";
+const $=s=>document.querySelector(s);
+
+/* testo più grande */
+let scale=1;
+try{ const s=parseFloat(localStorage.getItem('presa-scale')); if(s>=0.85&&s<=1.6) scale=s; }catch(e){}
+function applyScale(){ document.documentElement.style.setProperty('--scale',scale); try{localStorage.setItem('presa-scale',scale)}catch(e){} }
+applyScale();
+$('#btnBigger').onclick=()=>{scale=Math.min(1.6,+(scale+0.1).toFixed(2));applyScale()};
+$('#btnSmaller').onclick=()=>{scale=Math.max(0.85,+(scale-0.1).toFixed(2));applyScale()};
+
+
+/* timer riutilizzabile */
+function makeTimer(btn,out,secs){
+  let id=null;
+  const reset=()=>{clearInterval(id);id=null;out.textContent='';out.style.color=''};
+  btn.onclick=()=>{ reset(); let s=secs; const f=()=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; out.textContent=f();
+    id=setInterval(()=>{ s--; out.textContent=f(); if(s<=0){ clearInterval(id); id=null; out.textContent='Tempo!'; out.style.color='var(--bad)'; } },1000); };
+  return reset;
+}
+const resetTimer=makeTimer($('#btnTimer'),$('#timer'),60);
+makeTimer($('#btnTimer2'),$('#timer2'),120);
+
+/* navigazione */
+const views=['domande','presa','simulatore','discussione'];
+function show(){
+  const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'domande';
+  document.querySelectorAll('section[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
+}
+window.addEventListener('hashchange',show); show();
+
+/* 1. domande stimolo */
+const Q=[
+ {tag:'Indirizzo',q:'Invii un messaggio su WhatsApp. Come fa ad arrivare proprio al telefono del tuo amico, e proprio all’app WhatsApp?',
+  key:'Servono due informazioni: <b>l’indirizzo IP</b> per trovare il dispositivo e <b>la porta</b> per trovare il programma. Insieme identificano il <b>socket</b>, la “presa” della comunicazione.',
+  hints:['Paragone: l’indirizzo del palazzo e il numero dell’appartamento.','Senza la porta il messaggio arriverebbe al telefono, ma non saprebbe a quale app andare.']},
+ {tag:'Porta',q:'Sul PC hai aperto insieme browser, Spotify e Discord. Arrivano dati per tutti e tre: come fa il computer a non confonderli?',
+  key:'Ogni programma ha <b>la sua presa</b>, cioè il suo socket con una porta diversa. Il sistema operativo consegna i dati alla porta giusta.',
+  hints:['Un computer può avere migliaia di socket aperti nello stesso momento.','Si può vedere dal terminale con il comando netstat.']},
+ {tag:'Affidabilità',q:'Stai scaricando i compiti in PDF e si perde un pezzo del file. Che cosa succede? E se invece si perde un istante di una videochiamata?',
+  key:'Per un file <b>ogni byte serve</b>: il pezzo va rispedito (TCP). In una videochiamata conta arrivare <b>subito</b>: un istante perso si salta (UDP).',
+  hints:['Il PDF con un pezzo mancante non si apre.','Rispedire un pezzo di videochiamata vecchio di un secondo non servirebbe a nulla.']},
+ {tag:'Connessione',q:'Prima di parlare al telefono diciamo “Pronto?” e aspettiamo “Pronto, ti sento”. Perché? Serve anche ai computer?',
+  key:'Con TCP i due programmi <b>si accordano prima di iniziare</b>: è l’handshake a 3 vie (SYN, SYN-ACK, ACK). Con UDP non c’è accordo: si trasmette subito.',
+  hints:['Il saluto iniziale costa tempo, ma garantisce che l’altro ci sia e ascolti.','Lo vedremo tra poco nell’animazione.']},
+ {tag:'Diretta',q:'Durante una diretta la connessione si blocca per un attimo. Quando riparte, rivedi il pezzo che ti sei perso o la diretta va avanti?',
+  key:'La diretta <b>va avanti</b>: ciò che si è perso non torna. È il modo di lavorare di <b>UDP</b>, detto “fire and forget”, spara e dimentica.',
+  hints:['Conta essere al passo con quello che succede adesso.','Una telefonata, invece, si interrompe finché non si sente di nuovo.']},
+ {tag:'Velocità',q:'Nei giochi online un dato perso ogni tanto si accetta, un ritardo no. Perché?',
+  key:'Nel gioco conta la <b>posizione attuale</b> dei giocatori: un dato vecchio rispedito è già inutile. Per questo molti giochi usano <b>UDP</b>.',
+  hints:['Il gioco stesso “indovina” i movimenti mancanti fino al dato successivo.','La scelta del protocollo dipende da che cosa conta di più: tutto o subito.']},
+];
+let qi=0;
+const dots=$('#qDots');
+dots.innerHTML=Q.map((_,i)=>`<button aria-label="Domanda ${i+1}" data-i="${i}"></button>`).join('');
+dots.onclick=e=>{const b=e.target.closest('button'); if(b) goQ(+b.dataset.i)};
+function goQ(i){
+  qi=(i+Q.length)%Q.length; const d=Q[qi];
+  $('#qCount').textContent=`Domanda ${qi+1} di ${Q.length}`;
+  $('#qTag').textContent=d.tag; $('#qText').textContent=d.q; $('#qKey').innerHTML=d.key;
+  $('#qHints').innerHTML=d.hints.map(h=>`<li>${h}</li>`).join('');
+  $('#reveal').hidden=true; $('#btnReveal').textContent='Mostra lo spunto';
+  [...dots.children].forEach((b,j)=>b.setAttribute('aria-current',j===qi?'true':'false'));
+  resetTimer();
+}
+$('#qPrev').onclick=()=>goQ(qi-1); $('#qNext').onclick=()=>goQ(qi+1);
+$('#btnReveal').onclick=()=>{const r=$('#reveal');r.hidden=!r.hidden;$('#btnReveal').textContent=r.hidden?'Mostra lo spunto':'Nascondi lo spunto'};
+goQ(0);
+
+/* 2. la presa */
+const S=[
+ {n:'Sito web',app:'Browser',p:'TCP',port:443,ip:'203.0.113.10',why:'Una pagina web deve arrivare completa: se manca un pezzo non si visualizza bene. Per questo il protocollo è TCP, sulla porta 443 (HTTPS).'},
+ {n:'E-mail',app:'Programma di posta',p:'TCP',port:587,ip:'198.51.100.25',why:'Un’e-mail non può arrivare con parole mancanti o in ordine sbagliato: TCP. La porta 587 è quella usata per inviare la posta.'},
+ {n:'Minecraft',app:'Minecraft (Java Edition)',p:'TCP',port:25565,ip:'203.0.113.77',why:'Minecraft Java Edition usa TCP sulla porta 25565: ogni blocco costruito deve arrivare a tutti i giocatori.'},
+ {n:'Videochiamata',app:'App di videochiamata',p:'UDP',port:3478,ip:'198.51.100.60',why:'In una videochiamata conta la velocità: meglio perdere un istante di immagine che restare indietro. Per questo si usa UDP.'},
+ {n:'Gioco online',app:'Sparatutto online',p:'UDP',port:7777,ip:'203.0.113.120',why:'La posizione dei giocatori cambia molte volte al secondo: un dato perso è subito superato dal successivo. UDP evita i ritardi.'},
+ {n:'DNS',app:'Sistema operativo',p:'UDP',port:53,ip:'192.0.2.53',why:'Il DNS traduce un nome (per esempio scuola.it) in un indirizzo IP. Domanda e risposta sono brevissime: UDP sulla porta 53 è la scelta più rapida.'},
+];
+const sv=$('#services');
+sv.innerHTML=S.map((s,i)=>`<button class="chip" data-i="${i}">${s.n}</button>`).join('');
+sv.onclick=e=>{const b=e.target.closest('button'); if(b) pickS(+b.dataset.i)};
+const randPort=()=>49152+Math.floor(Math.random()*16383);
+function pickS(i){
+  const s=S[i];
+  [...sv.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i?'true':'false'));
+  $('#pair').classList.toggle('udp',s.p==='UDP');
+  $('#cName').textContent=s.app; $('#sName').textContent=s.n; $('#proto').textContent=s.p;
+  $('#sIp').textContent=s.ip; $('#sPort').textContent=s.port; $('#cPort').textContent=randPort();
+  $('#why').textContent=s.why;
+  $('#sNote').textContent=s.port<1024?'Porta “ben nota”, sempre la stessa':'Porta fissa scelta per questo servizio';
+}
+$('#btnNewPort').onclick=()=>{$('#cPort').textContent=randPort()};
+pickS(0);
+
+/* 3. animazione */
+const MSG=['CI','AO',' A',' T','UT','TI'];
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let proto='TCP', running=false, t0=0, clock=null;
+const st={sent:0,lost:0,retx:0};
+const lane=$('#lane');
+const K=()=> ($('#slow').checked?2.2:1)*(reduce?0.5:1);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms*K()));
+$('#loss').oninput=e=>{$('#lossOut').textContent=e.target.value+'%'};
+function setProto(p){ if(running) return; proto=p; $('#pTCP').setAttribute('aria-pressed',p==='TCP'); $('#pUDP').setAttribute('aria-pressed',p==='UDP'); resetSim(); }
+$('#pTCP').onclick=()=>setProto('TCP'); $('#pUDP').onclick=()=>setProto('UDP');
+function chunkEls(box){ box.innerHTML=''; return MSG.map(c=>{const s=document.createElement('span');s.className='chunk';s.textContent=c;box.appendChild(s);return s}); }
+let outEls=[], inEls=[];
+function render(){ $('#stSent').textContent=st.sent; $('#stLost').textContent=st.lost; $('#stRetx').textContent=st.retx; }
+function tick(){ $('#stTime').textContent=((performance.now()-t0)/1000).toFixed(1).replace('.',',')+' s'; }
+function log(txt,cls){ const l=$('#log'); if(l.dataset.fresh!=='0'){l.innerHTML='';l.dataset.fresh='0'}
+  const d=document.createElement('div'); const sec=((performance.now()-t0)/1000).toFixed(1).replace('.',',');
+  d.innerHTML=`<time>${sec}s</time><span class="${cls||''}"></span>`; d.lastChild.textContent=txt; l.appendChild(d); l.scrollTop=l.scrollHeight; }
+function caption(t){ $('#caption').textContent=t; }
+function setOpen(o){ lane.classList.toggle('open',o); $('#laneTag').textContent=o?'connessione aperta':(proto==='UDP'?'nessuna connessione: si trasmette e basta':'nessuna connessione'); }
+function resetSim(){
+  lane.querySelectorAll('.pkt').forEach(p=>p.remove());
+  st.sent=st.lost=st.retx=0; render(); $('#stTime').textContent='0,0 s';
+  outEls=chunkEls($('#outChunks'));
+  if(proto==='TCP'){ inEls=chunkEls($('#inChunks')); inEls.forEach(e=>{e.textContent='  ';}); $('#recvLabel').textContent='Ricevuto (in ordine)'; }
+  else { $('#inChunks').innerHTML=''; inEls=[]; $('#recvLabel').textContent='Ricevuto (in ordine di arrivo)'; }
+  const l=$('#log'); l.dataset.fresh='1'; l.innerHTML='<div><time>—</time><span>Qui compare il diario di ciò che succede.</span></div>';
+  setOpen(false); $('#tmo').hidden=true; setHS(0);
+  $('#hs').classList.toggle('off',proto==='UDP');
+  caption(proto==='TCP'?'TCP: prima si “telefona” al server, poi si parla con conferma.':'UDP: nessuna telefonata, i pacchetti partono subito come in una diretta.');
+}
+function setHS(n){ [1,2,3].forEach(i=>{const li=$('#hs'+i); li.classList.toggle('now',i===n); li.classList.toggle('done',i<n);}); }
+function travel(label,kind,dir,lose,dur,yFrac){
+  const el=document.createElement('div'); el.className='pkt '+kind; el.textContent=label; lane.appendChild(el);
+  const H=lane.clientHeight, W=lane.clientWidth-el.offsetWidth-8;
+  el.style.top=Math.max(6,Math.min(H-el.offsetHeight-26,H*yFrac-el.offsetHeight/2))+'px';
+  const from=dir>0?6:W, to=dir>0?W:6; dur*=K();
+  el.style.transform=`translateX(${from}px)`;
+  if(lose){
+    const mid=from+(to-from)*(0.4+Math.random()*0.2);
+    return el.animate([{transform:`translateX(${from}px)`},{transform:`translateX(${mid}px)`}],{duration:dur*0.5,fill:'forwards'}).finished.then(()=>{
+      el.className='pkt lost'; el.textContent='✕ '+label;
+      return el.animate([{opacity:1},{opacity:1,offset:.6},{opacity:0}],{duration:1400*K(),fill:'forwards'}).finished;
+    }).then(()=>{el.remove();return false});
+  }
+  return el.animate([{transform:`translateX(${from}px)`},{transform:`translateX(${to}px)`}],{duration:dur,fill:'forwards'}).finished.then(()=>{el.remove();return true});
+}
+function waitTimeout(ms){
+  const b=$('#tmo'); b.hidden=false; const i=b.firstElementChild;
+  return i.animate([{width:'0%'},{width:'100%'}],{duration:ms*K(),fill:'forwards'}).finished.then(()=>{b.hidden=true});
+}
+const lossP=()=>(+$('#loss').value)/100;
+async function runTCP(){
+  log('Il client “telefona” al server per aprire la connessione');
+  setHS(1); caption('Three-way handshake, passo 1: SYN – «Pronto, mi senti?»'); log('Handshake 1/3: SYN'); await travel('SYN','ctl',1,false,1100,.3);
+  setHS(2); caption('Three-way handshake, passo 2: SYN-ACK – «Sì, ti sento. E tu mi senti?»'); log('Handshake 2/3: SYN-ACK'); await travel('SYN-ACK','ctl',-1,false,1100,.7);
+  setHS(3); caption('Three-way handshake, passo 3: ACK – «Ti sento, possiamo parlare.»'); log('Handshake 3/3: ACK'); await travel('ACK','ctl',1,false,1100,.3);
+  setHS(4); setOpen(true); log('Connessione aperta: three-way handshake completato','g');
+  for(let i=0;i<MSG.length;i++){
+    let tries=0;
+    while(true){
+      tries++; st.sent++; if(tries>1){st.retx++; log(`Rispedisco il pacchetto ${i+1}`);} render();
+      outEls[i].classList.add('sent');
+      const lose=Math.random()<lossP() && tries<4;
+      caption(tries>1?`Rispedisco il pacchetto ${i+1}…`:`Invio il pacchetto ${i+1} e aspetto la conferma`);
+      const ok=await travel(`#${i+1} ${MSG[i]}`,'data tcp',1,lose,1250,.3);
+      if(!ok){ st.lost++; render(); log(`Pacchetto ${i+1} perso nella rete`,'b'); caption('Nessuna conferma… il client aspetta, poi rispedisce.'); await waitTimeout(1100); continue; }
+      inEls[i].textContent=MSG[i]; inEls[i].classList.add('got');
+      await travel(`ACK ${i+1}`,'ack',-1,false,850,.7);
+      log(`Conferma ACK ${i+1} ricevuta`,'g'); break;
+    }
+  }
+  caption('FIN – «Ho finito, ciao!»'); await travel('FIN','ctl',1,false,900,.3);
+  setOpen(false); log('Connessione chiusa');
+  caption(st.lost?`Messaggio completo e in ordine, ma ${st.retx} pacchetti sono stati rispediti: è servito più tempo.`:'Messaggio completo e in ordine. Nessuna perdita questa volta: prova ad aumentare la rete disturbata.');
+}
+async function runUDP(){
+  log('Nessuna connessione: il client trasmette subito');
+  caption('Fire and forget: i pacchetti partono uno dopo l’altro, senza aspettare conferme.');
+  const box=$('#inChunks');
+  const tasks=MSG.map((c,i)=>sleep(i*260).then(()=>{
+    st.sent++; render(); outEls[i].classList.add('sent');
+    const lose=Math.random()<lossP();
+    return travel(`#${i+1} ${c}`,'data udp',1,lose,1000+Math.random()*1500,[.2,.45,.7][i%3]).then(ok=>{
+      if(ok){ const s=document.createElement('span'); s.className='chunk got'; s.textContent=c; box.appendChild(s); log(`Arrivato il pacchetto ${i+1}`,'g'); }
+      else { st.lost++; render(); log(`Pacchetto ${i+1} perso: nessuno se ne accorge`,'b'); }
+    });
+  }));
+  await Promise.all(tasks);
+  const arrived=[...box.children].map(e=>e.textContent).join('');
+  const inOrder=arrived===MSG.join('');
+  caption(st.lost?`Velocissimo, ma ${st.lost} pacchett${st.lost>1?'i persi':'o perso'} e nessuno li rispedisce. Il server legge: “${arrived.trim()||'…'}”`
+                 :(inOrder?'Tutto arrivato, ma nessuno lo ha controllato: è stata fortuna!':`Tutto arrivato, ma in ordine sparso: “${arrived.trim()}”`));
+}
+$('#btnSend').onclick=async()=>{
+  if(running) return; resetSim(); running=true;
+  ['#btnSend','#btnReset','#pTCP','#pUDP'].forEach(s=>$(s).disabled=true);
+  t0=performance.now(); clock=setInterval(tick,100);
+  try{ proto==='TCP'?await runTCP():await runUDP(); } finally{
+    clearInterval(clock); tick(); running=false;
+    ['#btnSend','#btnReset','#pTCP','#pUDP'].forEach(s=>$(s).disabled=false);
+    $('#btnSend').textContent='Invia di nuovo';
+  }
+};
+$('#btnReset').onclick=()=>{ if(!running){ resetSim(); $('#btnSend').textContent='Invia il messaggio'; } };
+resetSim();
+
+/* 4. riflessione finale */
+document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{const d=document.getElementById(b.dataset.show);d.hidden=!d.hidden;b.textContent=d.hidden?'Confronta con la risposta':'Nascondi la risposta'});
+document.querySelectorAll('.dq textarea').forEach(t=>{
+  try{const v=localStorage.getItem('presa-'+t.id); if(v) t.value=v;}catch(e){}
+  t.addEventListener('input',()=>{try{localStorage.setItem('presa-'+t.id,t.value)}catch(e){}});
+});
+$('#btnClosing').onclick=()=>{const c=$('#closing');c.hidden=!c.hidden;$('#btnClosing').textContent=c.hidden?'Mostra il riepilogo':'Nascondi il riepilogo'; if(!c.hidden) c.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'})};
+}
+</script>
+</body>
+</html>
+
+</body></html>
